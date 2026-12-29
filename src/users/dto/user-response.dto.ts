@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { User, UserRole } from '@prisma/client';
+import { UserRole } from '@prisma/client';
 import { PaginationMetaDto } from '../../common/dto';
+import { SafeUser } from '../../common/types';
 
 export class UserResponseDto {
   @ApiProperty({ example: 1 })
@@ -21,7 +22,7 @@ export class UserResponseDto {
   @ApiProperty({ example: '2026-06-01T12:00:00.000Z' })
   updatedAt: Date;
 
-  static fromEntity(user: User): UserResponseDto {
+  static fromEntity(user: SafeUser): UserResponseDto {
     return {
       id: user.id,
       username: user.username,

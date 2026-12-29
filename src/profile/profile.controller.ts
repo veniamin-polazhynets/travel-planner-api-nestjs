@@ -19,10 +19,10 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import type { User } from '@prisma/client';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators';
+import type { SafeUser } from '../common/types';
 import { UserResponseDto } from '../users/dto';
 import { DeleteAccountDto, UpdateProfileDto } from './dto';
 import { ProfileService } from './profile.service';
@@ -44,7 +44,7 @@ export class ProfileController {
     description: 'Successfully returned current user profile',
     type: UserResponseDto,
   })
-  async get(@CurrentUser() user: User): Promise<UserResponseDto> {
+  async get(@CurrentUser() user: SafeUser): Promise<UserResponseDto> {
     return UserResponseDto.fromEntity(user);
   }
 
@@ -58,7 +58,7 @@ export class ProfileController {
   @ApiBadRequestResponse({ description: 'Validation failed' })
   @ApiConflictResponse({ description: 'Email or username already exists' })
   async update(
-    @CurrentUser() user: User,
+    @CurrentUser() user: SafeUser,
     @Body() dto: UpdateProfileDto,
   ): Promise<UserResponseDto> {
     return await this.profileService.update(user.id, dto);
@@ -75,7 +75,7 @@ export class ProfileController {
     description: 'Missing, invalid or expired access token OR Invalid password',
   })
   async delete(
-    @CurrentUser() user: User,
+    @CurrentUser() user: SafeUser,
     @Body() dto: DeleteAccountDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {

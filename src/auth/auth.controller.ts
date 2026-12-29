@@ -21,7 +21,6 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import type { User } from '@prisma/client';
 import type { Request, Response } from 'express';
 import { CurrentUser } from '../common/decorators';
 import { AuthService } from './auth.service';
@@ -32,6 +31,7 @@ import {
   RegistrationDto,
 } from './dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import type { SafeUser } from '../common/types';
 
 @ApiTags('Auth')
 @Throttle({
@@ -114,7 +114,7 @@ export class AuthController {
     description: 'Missing, invalid or expired access token',
   })
   async logout(
-    @CurrentUser() user: User,
+    @CurrentUser() user: SafeUser,
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
     await this.authService.logout(user.id);

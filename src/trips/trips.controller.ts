@@ -24,10 +24,10 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import type { User } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators';
 import { PaginatedResponseDto } from '../common/dto';
+import type { SafeUser } from '../common/types';
 import { CreateTripDto, QueryTripsDto, UpdateTripDto } from './dto';
 import {
   TripResponseDto,
@@ -54,7 +54,7 @@ export class TripsController {
     type: TripResponseDto,
   })
   async create(
-    @CurrentUser() user: User,
+    @CurrentUser() user: SafeUser,
     @Body() dto: CreateTripDto,
   ): Promise<TripResponseDto> {
     return await this.tripsService.create(user.id, dto);
@@ -68,7 +68,7 @@ export class TripsController {
     type: TripsPaginatedResponseDto,
   })
   async getMany(
-    @CurrentUser() user: User,
+    @CurrentUser() user: SafeUser,
     @Query() query: QueryTripsDto,
   ): Promise<PaginatedResponseDto<TripResponseDto>> {
     return await this.tripsService.getMany(user.id, query);
@@ -84,7 +84,7 @@ export class TripsController {
   @ApiForbiddenResponse({ description: 'You do not have access to this trip' })
   @ApiNotFoundResponse({ description: 'Trip not found' })
   async getById(
-    @CurrentUser() user: User,
+    @CurrentUser() user: SafeUser,
     @Param('id', ParseIntPipe) id: number,
   ): Promise<TripResponseDto> {
     return await this.tripsService.getById(user.id, id);
@@ -100,7 +100,7 @@ export class TripsController {
   @ApiForbiddenResponse({ description: 'You do not have access to this trip' })
   @ApiNotFoundResponse({ description: 'Trip not found' })
   async update(
-    @CurrentUser() user: User,
+    @CurrentUser() user: SafeUser,
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateTripDto,
   ): Promise<TripResponseDto> {
@@ -116,7 +116,7 @@ export class TripsController {
   @ApiForbiddenResponse({ description: 'You do not have access to this trip' })
   @ApiNotFoundResponse({ description: 'Trip not found' })
   async delete(
-    @CurrentUser() user: User,
+    @CurrentUser() user: SafeUser,
     @Param('id', ParseIntPipe) id: number,
   ): Promise<void> {
     return await this.tripsService.delete(user.id, id);

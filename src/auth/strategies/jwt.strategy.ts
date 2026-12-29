@@ -1,9 +1,9 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
-import { User } from '@prisma/client';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { RedisService } from '../../common/redis/redis.service';
+import { SafeUser } from '../../common/types';
 import { UsersRepository } from '../../users/users.repository';
 import { JwtPayload } from '../types';
 
@@ -21,12 +21,12 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: JwtPayload): Promise<User> {
+  async validate(payload: JwtPayload): Promise<SafeUser> {
     const cacheKey = `user:${payload.sub}:session`;
     const cachedUser = await this.redisService.get(cacheKey);
 
     if (cachedUser) {
-      const user: User = JSON.parse(cachedUser);
+      const user: SafeUser = JSON.parse(cachedUser);
 
       if (user.tokenVersion !== payload.tokenVersion) {
         throw new UnauthorizedException('Token has been invalidated');
@@ -47,6 +47,6 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     const { passwordHash: _, ...safeUser } = user;
     await this.redisService.set(cacheKey, safeUser, 900);
 
-    return user;
+    return safeUser;
   }
 }

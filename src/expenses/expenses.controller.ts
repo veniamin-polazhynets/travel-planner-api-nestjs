@@ -24,10 +24,10 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import type { User } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators';
 import { PaginatedResponseDto } from '../common/dto';
+import type { SafeUser } from '../common/types';
 import {
   CreateExpenseDto,
   ExpenseResponseDto,
@@ -59,7 +59,7 @@ export class ExpensesController {
     type: ExpenseResponseDto,
   })
   async create(
-    @CurrentUser() user: User,
+    @CurrentUser() user: SafeUser,
     @Param('tripId', ParseIntPipe) tripId: number,
     @Body() dto: CreateExpenseDto,
   ): Promise<ExpenseResponseDto> {
@@ -74,7 +74,7 @@ export class ExpensesController {
     type: ExpensesSummaryDto,
   })
   async getSummary(
-    @CurrentUser() user: User,
+    @CurrentUser() user: SafeUser,
     @Param('tripId', ParseIntPipe) tripId: number,
   ): Promise<ExpensesSummaryDto> {
     return await this.expensesService.getSummary(user.id, tripId);
@@ -88,7 +88,7 @@ export class ExpensesController {
     type: ExpensesPaginatedResponseDto,
   })
   async getMany(
-    @CurrentUser() user: User,
+    @CurrentUser() user: SafeUser,
     @Param('tripId', ParseIntPipe) tripId: number,
     @Query() query: QueryExpensesDto,
   ): Promise<PaginatedResponseDto<ExpenseResponseDto>> {
@@ -104,7 +104,7 @@ export class ExpensesController {
   })
   @ApiNotFoundResponse({ description: 'Expense not found' })
   async getById(
-    @CurrentUser() user: User,
+    @CurrentUser() user: SafeUser,
     @Param('tripId', ParseIntPipe) tripId: number,
     @Param('expenseId', ParseIntPipe) expenseId: number,
   ): Promise<ExpenseResponseDto> {
@@ -120,7 +120,7 @@ export class ExpensesController {
   })
   @ApiNotFoundResponse({ description: 'Expense not found' })
   async update(
-    @CurrentUser() user: User,
+    @CurrentUser() user: SafeUser,
     @Param('tripId', ParseIntPipe) tripId: number,
     @Param('expenseId', ParseIntPipe) expenseId: number,
     @Body() dto: UpdateExpenseDto,
@@ -136,7 +136,7 @@ export class ExpensesController {
   })
   @ApiNotFoundResponse({ description: 'Expense not found' })
   async delete(
-    @CurrentUser() user: User,
+    @CurrentUser() user: SafeUser,
     @Param('tripId', ParseIntPipe) tripId: number,
     @Param('expenseId', ParseIntPipe) expenseId: number,
   ): Promise<void> {

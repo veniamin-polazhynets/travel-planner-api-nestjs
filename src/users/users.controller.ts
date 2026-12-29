@@ -22,11 +22,12 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { UserRole, type User } from '@prisma/client';
+import { UserRole } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser, Roles } from '../common/decorators';
 import { PaginatedResponseDto, PaginationDto } from '../common/dto';
 import { RolesGuard } from '../common/guards';
+import type { SafeUser } from '../common/types';
 import {
   UpdateUserDto,
   UserResponseDto,
@@ -83,7 +84,7 @@ export class UsersController {
   })
   @ApiNotFoundResponse({ description: 'User not found' })
   async update(
-    @CurrentUser() currentUser: User,
+    @CurrentUser() currentUser: SafeUser,
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateUserDto,
   ): Promise<UserResponseDto> {
@@ -98,7 +99,7 @@ export class UsersController {
   })
   @ApiNotFoundResponse({ description: 'User not found' })
   async delete(
-    @CurrentUser() currentUser: User,
+    @CurrentUser() currentUser: SafeUser,
     @Param('id', ParseIntPipe) id: number,
   ): Promise<void> {
     await this.usersService.delete(currentUser.id, id);
