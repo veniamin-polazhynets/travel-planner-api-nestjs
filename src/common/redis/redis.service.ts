@@ -5,7 +5,7 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import Redis from 'ioredis';
+import Redis, { RedisOptions } from 'ioredis';
 
 @Injectable()
 export class RedisService implements OnModuleInit, OnModuleDestroy {
@@ -14,14 +14,24 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
 
   constructor(private readonly configService: ConfigService) {
     const redisUrl = configService.get<string>('REDIS_URL');
+    const options: RedisOptions = {
+      maxRetriesPerRequest: 1,
+      enableOfflineQueue: false,
+      commandTimeout: 2000,
+    };
 
     this.client = redisUrl
-      ? new Redis(redisUrl)
+      ? new Redis(redisUrl, options)
       : new Redis({
           host: configService.get<string>('REDIS_HOST', 'localhost'),
           port: configService.get<number>('REDIS_PORT', 6379),
           db: configService.get<number>('REDIS_DB', 0),
+          ...options,
         });
+
+    this.client.on('error', (error) => {
+      this.logger.warn(`Redis error: ${error.message || String(error)}`);
+    });
   }
 
   async onModuleInit() {
@@ -38,25 +48,44 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     value: T,
     ttlSeconds?: number,
   ): Promise<'OK' | null> {
-    const stringValue =
-      typeof value === 'object' ? JSON.stringify(value) : String(value);
+    try {
+      const stringValue =
+        typeof value === 'object' ? JSON.stringify(value) : String(value);
 
-    if (ttlSeconds) {
-      return await this.client.set(key, stringValue, 'EX', ttlSeconds);
+      if (ttlSeconds) {
+        return await this.client.set(key, stringValue, 'EX', ttlSeconds);
+      }
+
+      return await this.client.set(key, stringValue);
+    } catch {
+      this.logger.warn(`Redis set operation failed on key ${key}`);
+      return null;
     }
-
-    return await this.client.set(key, stringValue);
   }
 
   async get(key: string): Promise<string | null> {
-    return await this.client.get(key);
+    try {
+      return await this.client.get(key);
+    } catch {
+      this.logger.warn(`Redis get operation failed on key ${key}`);
+
+      return null;
+    }
   }
 
   async del(keys: string | string[]): Promise<number> {
-    if (Array.isArray(keys)) {
-      return await this.client.del(...keys);
+    try {
+      if (Array.isArray(keys)) {
+        return await this.client.del(...keys);
+      }
+      return await this.client.del(keys);
+    } catch {
+      this.logger.warn(
+        `Redis del operation failed on key(s) ${Array.isArray(keys) ? keys.join(', ') : keys}`,
+      );
+
+      return 0;
     }
-    return await this.client.del(keys);
   }
 
   async flushdb(): Promise<'OK'> {
